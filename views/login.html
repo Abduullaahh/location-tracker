@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locus — Sign in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app.css">
+    <style>
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        .login-stage {
+            position: relative;
+            z-index: 1;
+            width: min(440px, 100%);
+        }
+
+        .login-stage .brand {
+            font-size: clamp(3.4rem, 12vw, 5rem);
+            margin-bottom: 0.85rem;
+        }
+
+        .login-stage .lede {
+            margin-bottom: 2rem;
+        }
+
+        .login-stage form {
+            margin-top: 0.5rem;
+        }
+
+        .login-stage .btn {
+            width: 100%;
+            margin-top: 0.35rem;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="login-stage rise">
+        <p class="eyebrow">Live location</p>
+        <div class="brand-mark">
+            <span class="dot" aria-hidden="true"></span>
+            <h1 class="brand">Locus</h1>
+        </div>
+        <p class="lede rise rise-delay">Sign in to watch live pins as they appear on your map.</p>
+
+        <form class="panel" action="/login" method="post">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" autocomplete="username" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-signal" type="submit">Enter dashboard</button>
+        </form>
+    </main>
+</body>
+
+</html>

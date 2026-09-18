@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: #000;
+            color: aliceblue;
+        }
+
+        .top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.65rem 0.85rem;
+            background: #000;
+        }
+
+        .top h4 {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .top a {
+            color: #9ecbff;
+            text-decoration: none;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="top">
+        <h4>ID: <span id="display-id"></span></h4>
+        <a href="/">← Targets</a>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/socket.io@4.8.1/client-dist/socket.io.min.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        const displayId = document.querySelector("#display-id")
+        const id = new URLSearchParams(location.search).get("id")
+        const point = {
+            lat: {{ lat }},
+            lng: {{ lng }},
+            accuracy: {{ accuracy }}
+        }
+
+        displayId.textContent = id || "unknown"
+
+        const map = L.map("map").setView(
+            point.lat != null ? [point.lat, point.lng] : [0, 0],
+            point.lat != null ? zoomForAccuracy(point.accuracy) : 2
+        )
+        let marker = point.lat != null
+            ? L.marker([point.lat, point.lng]).addTo(map)
+            : null
+        let accuracyCircle = null
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+        }).addTo(map)
+
+        if (point.lat != null) {
+            updateAccuracy(point.lat, point.lng, point.accuracy)
+            setStatus(id, point.accuracy)
+        } else {
+            displayId.textContent = `${id || "unknown"} · waiting for location`
+        }
+
+        const socket = io("", {
+            secure: true,
+            path: "/socket.io",
+            transports: ["websocket"]
+        })
+
+        socket.on("map-data", (payload) => {
+            if (payload.id != id) return
+
+            setStatus(`${id} - updating`, payload.accuracy)
+            if (marker) {
+                marker.setLatLng([payload.lat, payload.lng])
+            } else {
+                marker = L.marker([payload.lat, payload.lng]).addTo(map)
+            }
+            updateAccuracy(payload.lat, payload.lng, payload.accuracy)
+            map.setView([payload.lat, payload.lng], zoomForAccuracy(payload.accuracy))
+
+            setTimeout(() => setStatus(id, payload.accuracy), 2500)
+        })
+
+        function setStatus(label, accuracy) {
+            const accText = accuracy != null ? ` · ±${Math.round(accuracy)}m` : ""
+            displayId.textContent = `${label}${accText}`
+        }
+
+        function updateAccuracy(lat, lng, accuracy) {
+            if (accuracyCircle) {
+                map.removeLayer(accuracyCircle)
+                accuracyCircle = null
+            }
+            if (accuracy != null && accuracy > 0) {
+                accuracyCircle = L.circle([lat, lng], {
+                    radius: accuracy,
+                    color: "#3388ff",
+                    fillColor: "#3388ff",
+                    fillOpacity: 0.15,
+                    weight: 1,
+                }).addTo(map)
+            }
+        }
+
+        function zoomForAccuracy(accuracy) {
+            if (accuracy == null) return 14
+            if (accuracy > 20000) return 10
+            if (accuracy > 5000) return 12
+            if (accuracy > 1000) return 14
+            if (accuracy > 100) return 16
+            return 18
+        }
+    </script>
+</body>
+
+</html>
