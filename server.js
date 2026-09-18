@@ -24,16 +24,25 @@ app.use(express.json())
 
 app.use("/", require("./router"))
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     const localURL = `http://localhost:${PORT}`
-    remoteURL = localURL
+    const publicURL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "")
 
+    if (publicURL) {
+        remoteURL = publicURL
+        console.log(`LOCAL  : ${localURL}`)
+        console.log(`REMOTE : ${remoteURL}`)
+        return
+    }
+
+    remoteURL = localURL
     console.log(`LOCAL  : ${localURL}`)
     startPublicTunnel(localURL)
 })
 
 function startPublicTunnel(localURL) {
-    const bin = path.join(__dirname, "node_modules", "cloudflared", "bin", "cloudflared.exe")
+    const binName = process.platform === "win32" ? "cloudflared.exe" : "cloudflared"
+    const bin = path.join(__dirname, "node_modules", "cloudflared", "bin", binName)
     console.log(`Starting Cloudflare tunnel...`)
 
     const child = spawn(bin, [
