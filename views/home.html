@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locus — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app.css">
+    <style>
+        .top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            justify-content: space-between;
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .top .brand {
+            font-size: clamp(2.8rem, 8vw, 4.2rem);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 1.45rem;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.35rem;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--teal);
+        }
+
+        .live-pill .dot {
+            width: 0.55rem;
+            height: 0.55rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <header class="top rise">
+            <div>
+                <p class="eyebrow">Operator console</p>
+                <div class="brand-mark">
+                    <span class="dot" aria-hidden="true"></span>
+                    <h1 class="brand">Locus</h1>
+                </div>
+            </div>
+            <p class="live-pill"><span class="dot" aria-hidden="true"></span> Listening for targets</p>
+        </header>
+
+        <section class="panel rise rise-delay">
+            <h2 class="section-title">Share link</h2>
+            <p class="lede">Send this URL. When it’s opened and location is allowed, a target appears below.</p>
+            <div class="share-row">
+                <code id="share-url">{{ global.remoteURL }}/weather</code>
+                <button class="btn btn-signal" type="button" id="copy-btn">Copy link</button>
+            </div>
+        </section>
+
+        <section class="rise" style="animation-delay: 0.2s; margin-top: 1.5rem;">
+            <h2 class="section-title">Active targets</h2>
+            <p class="lede" style="margin-bottom: 0.5rem;">Open a target to follow it live on the map.</p>
+
+            <div id="tar-content" class="target-list">
+                {{ for(value, key in TARGETS) }}
+                <a class="target-link" href="/map?id={{ key }}">
+                    <strong>{{ key }}</strong>
+                    <span>Open map →</span>
+                </a>
+                {{/}}
+            </div>
+            <p id="empty-state" class="empty" hidden>No targets yet. Share the link to start.</p>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/socket.io@4.8.1/client-dist/socket.io.min.js"></script>
+    <script>
+        const content = document.querySelector("#tar-content")
+        const empty = document.querySelector("#empty-state")
+        const copyBtn = document.querySelector("#copy-btn")
+        const shareUrl = document.querySelector("#share-url")
+
+        function syncEmpty() {
+            empty.hidden = content.querySelectorAll(".target-link").length > 0
+        }
+        syncEmpty()
+
+        copyBtn.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(shareUrl.textContent.trim())
+                copyBtn.textContent = "Copied"
+                setTimeout(() => { copyBtn.textContent = "Copy link" }, 1600)
+            } catch {
+                copyBtn.textContent = "Select & copy"
+            }
+        })
+
+        const socket = io("", {
+            secure: true,
+            path: "/socket.io",
+            transports: ["websocket"]
+        })
+
+        socket.on("user-connected", (newId) => {
+            const a = document.createElement("a")
+            a.href = `/map?id=${newId}`
+            a.className = "target-link"
+            a.innerHTML = `<strong>${newId}</strong><span>Open map →</span>`
+            content.appendChild(a)
+            syncEmpty()
+        })
+    </script>
+</body>
+
+</html>
